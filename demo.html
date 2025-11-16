@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Demo - EchoQnet (Gemini Enhanced + OpenAI Chat)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --accent-color: #e63946;
+            --light-color: #f8f9fa;
+            --dark-color: #343a40;
+            --success-color: #28a745;
+            --warning-color: #ffc107;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: #f5f7fa;
+        }
+
+        .navbar {
+            background-color: var(--primary-color);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .page-section {
+            padding: 3rem 0;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 2rem;
+            color: var(--primary-color);
+            font-weight: 700;
+        }
+
+        .feature-tab {
+            padding: 1.5rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .feature-tab:hover {
+            background-color: rgba(52, 152, 219, 0.1);
+        }
+
+        .feature-tab.active {
+            border-color: var(--secondary-color);
+            background-color: rgba(52, 152, 219, 0.15);
+        }
+
+        .demo-container {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            min-height: 500px;
+        }
+
+        .device-card {
+            padding: 1rem;
+            border-radius: 10px;
+            background-color: #f8f9fa;
+            transition: all 0.3s ease;
+        }
+
+        .device-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .ai-response {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .recording {
+            animation: pulse 1.5s infinite;
+            background-color: #dc3545 !important;
+            color: white !important;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(220, 53, 69, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
+        }
+
+        .generated-image-preview {
+            max-width: 100%;
+            max-height: 150px;
+            object-fit: contain;
+            border-radius: 5px;
+            margin-top: 1rem;
+            border: 1px solid #ccc;
+        }
+
+        .api-status {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 1000;
+        }
+
+        .chat-output {
+            height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            padding: 10px;
+            margin-bottom: 10px;
+            background-color: #fafafa;
+        }
+
+        .user-message {
+            text-align: right;
+            color: var(--primary-color);
+        }
+
+        .ai-message {
+            text-align: left;
+            color: var(--secondary-color);
+            background-color: #eaf6ff;
+            padding: 5px 10px;
+            border-radius: 10px;
+            margin-bottom: 5px;
+            display: inline-block;
+            max-width: 90%;
+        }
+
+        /* High contrast mode */
+        .high-contrast {
+            background-color: #000 !important;
+            color: #fff !important;
+        }
+
+        .high-contrast .demo-container,
+        .high-contrast .card,
+        .high-contrast .device-card {
+            background-color: #111 !important;
+            color: #fff !important;
+            border: 1px solid #fff !important;
+        }
+
+        .high-contrast .alert {
+            background-color: #222 !important;
+            color: #fff !important;
+            border: 1px solid #fff !important;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="index.html">
+                <i class="fas fa-laptop-medical me-2"></i>
+                <strong>EchoQnet</strong>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="home.html">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="features.html">Features</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="demo.html">Demo</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="dashboard.html">Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="authority-view.html">Authority View</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="volunteer-system.html">Volunteer System</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="technology.html">Technology</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="api-status">
+        <div class="alert alert-warning" id="apiStatus">
+            <i class="fas fa-exclamation-triangle me-2"></i>Configure Gemini API Key
+        </div>
+    </div>
+
+    <div class="modal fade" id="apiKeyModal" tabindex="-1" aria-labelledby="apiKeyModalLabel" aria-hidden="false">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="apiKeyModalLabel">
+                        <i class="fas fa-key me-2"></i>API Configuration
+                    </h5>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        This demo requires a Gemini API key to function for multimodal features. Optionally add an OpenAI key to try GPT-4o-mini chat.
+                        <br>
+                        <small class="text-muted">Gemini key: Google AI Studio / OpenAI key: OpenAI account. For demo mode type "test" into Gemini key field to enable mocked Gemini responses.</small>
+                    </div>
+                    <div class="mb-3">
+                        <label for="apiKeyInput" class="form-label">Gemini API Key:</label>
+                        <input type="password" class="form-control" id="apiKeyInput" placeholder="AIzaSy...">
+                        <div class="form-text">Your Gemini API key is stored locally in your browser and never sent to our servers.</div>
+                    </div>
+
+                    <hr>
+
+                    <div class="mb-3">
+                        <label for="openaiKeyInput" class="form-label">OpenAI API Key (optional):</label>
+                        <input type="password" class="form-control" id="openaiKeyInput" placeholder="sk-...">
+                        <div class="form-text">Used for GPT-4o-mini chat only (Free Tier Supported). Stored locally if you choose to save.</div>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="saveKey">
+                        <label class="form-check-label" for="saveKey">
+                            Save API keys for future sessions
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" id="saveApiKey">
+                        <i class="fas fa-save me-2"></i>Save & Continue
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <section class="page-section bg-light">
+        <div class="container">
+            <h2 class="section-title">Interactive Demo with Gemini 2.5 Flash</h2>
+
+            <div class="alert alert-info mb-4">
+                <i class="fas fa-info-circle me-2"></i>
+                <strong>Gemini 2.5 Flash Integration:</strong> Handles <strong>Text Analysis, Multimodal (Image) Triage, and Translation</strong> using structured JSON output. OpenAI is available for chat (GPT-4o-mini).
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-lg-4">
+                    <div class="feature-tab active" data-tab="triage">
+                        <h5><i class="fas fa-robot me-2"></i> AI Triage & Chat</h5>
+                        <p class="small mb-0">Text, Voice, and Image analysis with quick Q&A.</p>
+                    </div>
+                    <div class="feature-tab" data-tab="mesh">
+                        <h5><i class="fas fa-wifi me-2"></i> Mesh Network</h5>
+                        <p class="small mb-0">See how messages route without internet</p>
+                    </div>
+                    <div class="feature-tab" data-tab="accessibility">
+                        <h5><i class="fas fa-universal-access me-2"></i> Accessibility</h5>
+                        <p class="small mb-0">Gemini for translation & visual assistance</p>
+                    </div>
+                </div>
+                <div class="col-lg-8">
+                    <div class="demo-container" id="triage-demo">
+                        <h4 class="mb-4">AI Emergency Triage (Text & Multimodal)</h4>
+
+                        <div class="card p-3 mb-3">
+                            <h6 class="card-title"><i class="fas fa-camera me-2"></i>Visual Triage (Multimodal)</h6>
+                            <label class="form-label small">Upload image of the injury or scene (Optional):</label>
+                            <input type="file" class="form-control form-control-sm" id="imageUpload" accept="image/*">
+                            <img id="imagePreview" class="generated-image-preview mt-2" style="display: none;">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Describe the emergency situation (or based on the image):</label>
+                            <textarea class="form-control" id="emergencyDescription" rows="3" placeholder="e.g., My father has collapsed and is having trouble breathing, as seen in the photo."></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small">Or record a voice message (Transcribed - Mocked):</label>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button class="btn btn-outline-primary" id="recordButton">
+                                    <i class="fas fa-microphone"></i> <span id="recordText">Record (Mocked)</span>
+                                </button>
+                                <button class="btn btn-outline-secondary" id="translateButton">
+                                    <i class="fas fa-language"></i> Translate
+                                </button>
+                                <div id="recordingStatus" class="mt-2" style="display: none;">
+                                    <div class="d-flex align-items-center">
+                                        <div class="spinner-border spinner-border-sm text-danger me-2" role="status"></div>
+                                        <span class="text-danger">Recording... Click again to stop (Mocked)</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="whisperResult" class="mt-2" style="display: none;"></div>
+                        </div>
+
+                        <button class="btn btn-danger w-100" id="analyzeButton">
+                            <i class="fas fa-brain me-2"></i>Analyze with Gemini (Text/Image)
+                        </button>
+
+                        <div class="ai-response mt-4" id="ai-response" style="display: none;">
+                            <h5><i class="fas fa-robot me-2"></i> Gemini Emergency Analysis</h5>
+                            <div class="alert alert-danger" id="emergencyAlert">
+                                <strong>Emergency Level: <span id="emergencyLevel">Analyzing...</span></strong> - <span id="emergencyDetails">Processing emergency details...</span>
+                            </div>
+                            <h6>Recommended First Aid Steps:</h6>
+                            <ol id="firstAidSteps">
+                                <li>Analyzing situation...</li>
+                            </ol>
+                            <div class="d-grid gap-2 d-md-flex justify-content-start mt-3">
+                                <button class="btn btn-sm btn-outline-primary" id="shareInstructions">Share Instructions</button>
+                                <button class="btn btn-sm btn-outline-success" id="findAED">Find Nearest AED</button>
+                                <button class="btn btn-sm btn-outline-info" id="visualizeScene">
+                                    <i class="fas fa-image me-1"></i>Visualize Scene (Mocked)
+                                </button>
+                            </div>
+                            <img id="generatedImage" class="generated-image" alt="AI-generated emergency scene visualization" style="display: none;">
+                        </div>
+
+                        <div class="card p-3 mt-4">
+                            <h6 class="card-title d-flex justify-content-between align-items-center">
+                                <span><i class="fas fa-comments me-2"></i>Quick Triage Chat</span>
+                                <select id="chatEngine" class="form-select form-select-sm" style="width:auto;">
+                                    <option value="gemini">Gemini</option>
+                                    <option value="openai">OpenAI GPT-4o-mini</option>
+                                </select>
+                            </h6>
+                            <div class="chat-output" id="chatOutput">
+                                <div class="ai-message">Hello! I'm Gemini, your emergency AI assistant. Ask me quick questions about symptoms or first aid.</div>
+                            </div>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="chatInput" placeholder="Ask a follow-up question...">
+                                <button class="btn btn-secondary" type="button" id="sendChat"><i class="fas fa-paper-plane"></i></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="demo-container" id="mesh-demo" style="display: none;">
+                        <h4 class="mb-4">Offline Mesh Network</h4>
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i> Simulating offline emergency message routing with AI-enhanced prioritization
+                        </div>
+
+                        <div class="row text-center mb-4">
+                            <div class="col-3"><div class="device-card" id="device1"><i class="fas fa-mobile-alt fa-2x mb-2"></i><h6>Device 1</h6><span class="badge bg-success">Online</span></div></div>
+                            <div class="col-3"><div class="device-card" id="device2"><i class="fas fa-tablet-alt fa-2x mb-2"></i><h6>Device 2</h6><span class="badge bg-warning">Limited</span></div></div>
+                            <div class="col-3"><div class="device-card" id="device3"><i class="fas fa-laptop fa-2x mb-2"></i><h6>Device 3</h6><span class="badge bg-danger">Offline</span></div></div>
+                            <div class="col-3"><div class="device-card" id="device4"><i class="fas fa-first-aid fa-2x mb-2"></i><h6>Responder</h6><span class="badge bg-success">Online</span></div></div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Enter emergency message:</label>
+                            <input type="text" class="form-control" id="meshMessage" placeholder="Help needed at location...">
+                        </div>
+
+                        <div class="progress mb-3" style="height: 30px;">
+                            <div class="progress-bar progress-bar-striped" role="progressbar" id="progress1" style="width: 0%;">Device 1 → Device 2</div>
+                        </div>
+                        <div class="progress mb-3" style="height: 30px;">
+                            <div class="progress-bar progress-bar-striped bg-warning" role="progressbar" id="progress2" style="width: 0%;">Device 2 → Device 3</div>
+                        </div>
+                        <div class="progress mb-3" style="height: 30px;">
+                            <div class="progress-bar progress-bar-striped bg-success" role="progressbar" id="progress3" style="width: 0%;">Device 3 → Responder</div>
+                        </div>
+
+                        <div class="alert alert-success mt-4" id="messageDelivered" style="display: none;">
+                            <i class="fas fa-check-circle me-2"></i> Emergency message successfully delivered to responder!
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-primary" id="simulateRouting">Send Message via Mesh</button>
+                            <button class="btn btn-outline-secondary" id="resetRouting">Reset Simulation</button>
+                        </div>
+                    </div>
+
+                    <div class="demo-container" id="accessibility-demo" style="display: none;">
+                        <h4 class="mb-4">Accessibility Features with Gemini Translation</h4>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card mb-4">
+                                    <div class="card-body">
+                                        <h5><i class="fas fa-language me-2"></i> Multilingual Support</h5>
+                                        <select class="form-select mb-3" id="languageSelect">
+                                            <option value="en">English</option>
+                                            <option value="hi">Hindi</option>
+                                            <option value="bn">Bengali</option>
+                                            <option value="ta">Tamil</option>
+                                            <option value="te">Telugu</option>
+                                        </select>
+                                        <div class="mb-3">
+                                            <label class="form-label">Text to translate:</label>
+                                            <textarea class="form-control" id="textToTranslate" rows="2">Emergency assistance needed at Central Park</textarea>
+                                        </div>
+                                        <button class="btn btn-outline-primary w-100" id="activateTranslation">Translate with Gemini</button>
+                                        <div id="translationDemo" class="mt-3" style="display: none;">
+                                            <p class="text-muted">Translated text:</p>
+                                            <p id="translatedText" class="fw-bold border p-2 rounded bg-light"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card mb-4">
+                                    <div class="card-body">
+                                        <h5><i class="fas fa-blind me-2"></i> Vision Assistance & Guidance</h5>
+                                        <div class="form-check form-switch mb-2">
+                                            <input class="form-check-input" type="checkbox" id="highContrastSwitch">
+                                            <label class="form-check-label" for="highContrastSwitch">High Contrast Mode</label>
+                                        </div>
+                                        <div class="form-check form-switch mb-2">
+                                            <input class="form-check-input" type="checkbox" id="textToSpeechSwitch">
+                                            <label class="form-check-label" for="textToSpeechSwitch">Text-to-Speech</label>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Text to speak:</label>
+                                            <textarea class="form-control" id="textToSpeak" rows="2">Emergency assistance needed. Please stay calm. Help is on the way.</textarea>
+                                        </div>
+                                        <button class="btn btn-outline-primary w-100 mb-2" id="activateVoiceGuidance">Speak Text</button>
+                                        <button class="btn btn-sm btn-outline-info w-100" id="playSampleMessage">
+                                            <i class="fas fa-volume-up me-1"></i> Play Emergency Sample
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-body">
+                                <h5><i class="fas fa-image me-2"></i> Scene Visualization (Mocked)</h5>
+                                <p class="card-text">Simulate image generation for better situational awareness (Not available in client-side Gemini API).</p>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Describe the emergency scene for visualization:</label>
+                                    <textarea class="form-control" id="sceneDescription" rows="2" placeholder="e.g., car accident on highway with emergency responders"></textarea>
+                                </div>
+
+                                <button class="btn btn-primary w-100" id="generateScene">
+                                    <i class="fas fa-magic me-2"></i>Generate Scene (Mocked)
+                                </button>
+
+                                <div id="dalleResult" class="mt-3 text-center">
+                                    <div id="dalleLoading" class="mt-3" style="display: none;">
+                                        <div class="spinner-border text-primary" role="status"></div>
+                                        <p class="mt-2">Simulating image generation...</p>
+                                    </div>
+                                    <img id="dalleImage" class="generated-image-preview" style="max-height: 200px; display: none;" alt="AI-generated emergency scene">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // --- GLOBAL CONFIGURATION ---
+        let GEMINI_API_KEY = '';
+        let OPENAI_API_KEY = '';
+        let chatHistory = []; // For Quick Triage Chat history
+        let selectedChatModel = 'gemini'; // 'gemini' or 'openai'
+
+        // --- UTILITY FUNCTIONS ---
+        function updateApiStatus(status, message) {
+            const apiStatus = document.getElementById('apiStatus');
+            const icon = status === 'success' ? 'check' : status === 'warning' ? 'exclamation-triangle' : status === 'danger' ? 'times' : 'info';
+            apiStatus.className = `alert alert-${status}`;
+            apiStatus.innerHTML = `<i class="fas fa-${icon} me-2"></i>${message}`;
+        }
+
+        // Helper to convert an image file to a GenerativePart object for the Gemini API
+        function fileToGenerativePart(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const base64Data = reader.result.split(',')[1];
+                    resolve({
+                        inlineData: {
+                            data: base64Data,
+                            mimeType: file.type,
+                        },
+                    });
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // --- CORE GEMINI API CALLER ---
+        async function callGeminiAPI(model, requestBody) {
+            if (!GEMINI_API_KEY || GEMINI_API_KEY === 'test') {
+                return { isTest: true };
+            }
+
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
+
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+
+                if (!response.ok) {
+                    let errorMessage = `API Error ${response.status}`;
+                    try {
+                        const errorData = await response.json();
+                        errorMessage += `: ${errorData.error?.message || response.statusText}`;
+                    } catch (e) {
+                        errorMessage += `: ${response.statusText}`;
+                    }
+                    throw new Error(errorMessage);
+                }
+
+                const result = await response.json();
+
+                if (!result.candidates || result.candidates.length === 0 || !result.candidates[0].content) {
+                    if (result.promptFeedback?.blockReason) {
+                         throw new Error(`Gemini Safety Block: ${result.promptFeedback.blockReason}`);
+                    }
+                    throw new Error("Gemini response was empty or invalid.");
+                }
+
+                return result;
+            } catch (error) {
+                updateApiStatus('danger', `API Error: ${error.message}`);
+                throw error;
+            }
+        }
+
+        // --- GEMINI FUNCTIONALITY ---
+
+        async function analyzeEmergencyWithGemini(emergencyDescription, imageFile) {
+            const mockResponse = {
+                level: 'Critical',
+                assessment: 'Patient is unconscious with visible signs of severe head trauma. Immediate professional medical intervention is required.',
+                steps: [
+                    'Do not move the patient unless absolutely necessary for safety.',
+                    'Check for breathing and pulse. Begin CPR if necessary.',
+                    'Call emergency services (911/112) immediately and relay the full situation.',
+                    'Control any severe external bleeding with direct pressure.',
+                    'Stay with the patient, keep them warm, and monitor for changes.'
+                ]
+            };
+            if (GEMINI_API_KEY === 'test') return mockResponse;
+
+            const model = 'gemini-2.5-flash';
+            let parts = [{ text: `You are an emergency medical response AI. Analyze the situation: "${emergencyDescription}". Provide a professional, concise assessment and 5 step-by-step first aid instructions ordered by urgency. If an image is provided, incorporate its visual data into your assessment.` }];
+
+            if (imageFile) {
+                const imagePart = await fileToGenerativePart(imageFile);
+                parts.unshift(imagePart);
+            }
+
+            const requestBody = {
+                contents: [{ role: 'user', parts: parts }],
+                generationConfig: {
+                    temperature: 0.2,
+                    responseMimeType: 'application/json',
+                    responseSchema: {
+                        type: 'object',
+                        properties: {
+                            level: { type: 'string', description: 'Emergency level (Critical, High, Medium, Low)' },
+                            assessment: { type: 'string', description: 'Brief, professional medical assessment (max 2 sentences)' },
+                            steps: { type: 'array', items: { type: 'string' }, description: '5 step-by-step first aid instructions' }
+                        },
+                        required: ['level', 'assessment', 'steps']
+                    }
+                }
+            };
+
+            const response = await callGeminiAPI(model, requestBody);
+
+            try {
+                // The structured JSON is returned as a single text part
+                const jsonText = response.candidates[0].content.parts[0].text;
+                return JSON.parse(jsonText);
+            } catch (parseError) {
+                console.error('Gemini JSON parsing failed:', parseError);
+                throw new Error("Invalid structured JSON returned by model. Try refining your prompt.");
+            }
+        }
+
+        async function translateWithGemini(text, targetLanguage) {
+            const languageNames = { 'en': 'English', 'hi': 'Hindi', 'bn': 'Bengali', 'ta': 'Tamil', 'te': 'Telugu' };
+            const fallbackTranslations = {
+                'hi': 'केंद्रीय पार्क में आपातकालीन सहायता की आवश्यकता है',
+                'bn': 'সেন্ট্রাল পার্কে জরুরি সহায়তা প্রয়োজন',
+                'ta': 'சென்ட்ரல் பார்க்கில் அவசர உதவி தேவை',
+                'te': 'సెంట్రల్ పార్క్‌లో అత్యవసర సహాయం అవసరం'
+            };
+
+            if (targetLanguage === 'en') return text;
+            if (GEMINI_API_KEY === 'test') return fallbackTranslations[targetLanguage] || text;
+
+            const prompt = `Translate the emergency message: "${text}" into ${languageNames[targetLanguage]}. Return ONLY the translation text in the required JSON format.`;
+
+            const requestBody = {
+                contents: [{ role: 'user', parts: [{ text: prompt }] }],
+                generationConfig: {
+                    temperature: 0.1,
+                    responseMimeType: 'application/json',
+                    responseSchema: {
+                        type: 'object',
+                        properties: { translation: { type: 'string', description: `The accurate translation in ${languageNames[targetLanguage]}` } },
+                        required: ['translation']
+                    }
+                }
+            };
+
+            const response = await callGeminiAPI('gemini-2.5-flash', requestBody);
+
+            try {
+                const jsonContent = JSON.parse(response.candidates[0].content.parts[0].text);
+                updateApiStatus('success', `Gemini: Translation to ${languageNames[targetLanguage]} successful`);
+                return jsonContent.translation.trim();
+            } catch (error) {
+                console.warn('Translation failed, using fallback:', error);
+                return fallbackTranslations[targetLanguage] || `Translation to ${languageNames[targetLanguage]} failed.`;
+            }
+        }
+
+        // Quick Chat (Gemini)
+        async function startGeminiChat() {
+            const model = 'gemini-2.5-flash';
+
+            if (GEMINI_API_KEY === 'test') {
+                await new Promise(r => setTimeout(r, 500));
+                return "This is a mock response: Please check the first aid steps on the panel above for official guidance.";
+            }
+
+            const systemInstructionText = "You are a quick, concise emergency AI assistant. Answer questions about first aid, symptoms, or emergency procedures in a calm, informative manner. Keep answers brief (max 2-3 sentences).";
+
+            const contents = chatHistory.slice(-10).map(msg => ({
+                role: msg.sender === 'user' ? 'user' : 'model',
+                parts: [{ text: msg.text }]
+            }));
+
+            if (contents.length === 1 && contents[0].role === 'user') {
+                contents[0].parts[0].text = `${systemInstructionText}\n\n${contents[0].parts[0].text}`;
+            }
+
+            const requestBody = {
+                contents: contents,
+                generationConfig: {
+                    temperature: 0.7,
+                }
+            };
+
+            const response = await callGeminiAPI(model, requestBody);
+            return response.candidates[0].content.parts[0].text;
+        }
+
+        // --- OpenAI Chat (Client-side demo; consider server proxy in production) ---
+        async function callOpenAIChat(history) {
+            if (!OPENAI_API_KEY) {
+                throw new Error("OpenAI key not configured");
+            }
+
+            const endpoint = "https://api.openai.com/v1/chat/completions";
+
+            const messages = history.map(msg => ({
+                role: msg.sender === 'user' ? 'user' : 'assistant',
+                content: msg.text
+            }));
+
+            // Prepend a system instruction for emergency-first-aid brevity
+            messages.unshift({
+                role: "system",
+                content: "You are a concise emergency first-aid AI. Keep responses short and clear (max 2-3 sentences)."
+            });
+
+            const response = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${OPENAI_API_KEY}`
+                },
+                body: JSON.stringify({
+                    model: "gpt-4o-mini",
+                    messages
+                })
+            });
+
+            if (!response.ok) {
+                const errText = await response.text();
+                throw new Error("OpenAI API error: " + response.status + " - " + errText);
+            }
+
+            const data = await response.json();
+            if (!data.choices || !data.choices[0] || !data.choices[0].message) {
+                throw new Error("OpenAI invalid response: " + JSON.stringify(data));
+            }
+
+            return data.choices[0].message.content;
+        }
+
+        // --- MOCKED FUNCTIONALITY (Gemini / client-side limitations) ---
+        async function transcribeAudio(audioBlob) {
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            const mockTranscription = "I have a severe chest pain and I think I'm having a heart attack near the main fountain.";
+            updateApiStatus('warning', 'Audio: Transcription Mocked (Requires specialized API/external service)');
+            return mockTranscription;
+        }
+
+        async function generateEmergencyImage(prompt) {
+            if (!prompt || prompt.trim().length < 5) throw new Error('Please provide a description.');
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            const imageUrl = `https://via.placeholder.com/1024x1024/007bff/ffffff?text=Emergency+Scene+(${encodeURIComponent(prompt.substring(0, 15))}...)`;
+            updateApiStatus('warning', 'Image Generation: Mocked (Requires specialized API)');
+            return imageUrl;
+        }
+
+        // --- DOM & EVENTS ---
+        document.addEventListener('DOMContentLoaded', function() {
+            const imageUpload = document.getElementById('imageUpload');
+            const imagePreview = document.getElementById('imagePreview');
+            const analyzeButton = document.getElementById('analyzeButton');
+            const aiResponse = document.getElementById('ai-response');
+            const chatOutput = document.getElementById('chatOutput');
+            const chatInput = document.getElementById('chatInput');
+            const sendChatButton = document.getElementById('sendChat');
+
+            // API Key Configuration - load saved keys
+            const savedApiKey = localStorage.getItem('echoqnet_gemini_key');
+            const savedOpenAiKey = localStorage.getItem('echoqnet_openai_key');
+            if (savedApiKey) {
+                GEMINI_API_KEY = savedApiKey;
+            }
+            if (savedOpenAiKey) {
+                OPENAI_API_KEY = savedOpenAiKey;
+                const openaiInput = document.getElementById('openaiKeyInput');
+                if (openaiInput) openaiInput.value = savedOpenAiKey;
+            }
+
+            if (savedApiKey) {
+                updateApiStatus('success', 'Gemini API: Connected with saved key');
+            } else {
+                const apiKeyModal = new bootstrap.Modal(document.getElementById('apiKeyModal'));
+                apiKeyModal.show();
+            }
+
+            document.getElementById('saveApiKey').addEventListener('click', function() {
+                const apiKey = document.getElementById('apiKeyInput').value.trim();
+                const openaiKey = document.getElementById('openaiKeyInput').value.trim();
+                const saveKey = document.getElementById('saveKey').checked;
+
+                if (!apiKey) { alert('Please enter your Gemini API key'); return; }
+
+                GEMINI_API_KEY = apiKey;
+                OPENAI_API_KEY = openaiKey || '';
+
+                if (saveKey) {
+                    localStorage.setItem('echoqnet_gemini_key', apiKey);
+                    if (openaiKey) localStorage.setItem('echoqnet_openai_key', openaiKey);
+                } else {
+                    localStorage.removeItem('echoqnet_gemini_key');
+                    // keep any previously saved OpenAI key if present, unless user toggles off
+                }
+
+                updateApiStatus('success', 'APIs: Keys saved and ready');
+                bootstrap.Modal.getInstance(document.getElementById('apiKeyModal')).hide();
+            });
+
+            // "test" mode handler for Gemini (mock responses)
+            document.getElementById('apiKeyInput').addEventListener('input', function() {
+                if (this.value === 'test') {
+                    GEMINI_API_KEY = 'test';
+                    localStorage.removeItem('echoqnet_gemini_key');
+                    updateApiStatus('warning', 'Gemini API: Demo Mode (Mocked Responses)');
+                    bootstrap.Modal.getInstance(document.getElementById('apiKeyModal')).hide();
+                }
+            });
+
+            // Tab switching
+            document.querySelectorAll('.feature-tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    document.querySelectorAll('.feature-tab').forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    document.querySelectorAll('.demo-container').forEach(container => { container.style.display = 'none'; });
+                    document.getElementById(`${this.getAttribute('data-tab')}-demo`).style.display = 'block';
+                });
+            });
+
+            // Image Preview Handler
+            imageUpload.addEventListener('change', function() {
+                if (this.files && this.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        imagePreview.src = e.target.result;
+                        imagePreview.style.display = 'block';
+                        document.getElementById('emergencyDescription').focus();
+                    };
+                    reader.readAsDataURL(this.files[0]);
+                } else {
+                    imagePreview.style.display = 'none';
+                }
+            });
+
+            // Primary Analysis Button (Gemini Multimodal Call)
+            analyzeButton.addEventListener('click', async function() {
+                if (!GEMINI_API_KEY) { alert('Please configure your Gemini API key first'); return; }
+
+                const description = document.getElementById('emergencyDescription').value.trim();
+                const imageFile = imageUpload.files[0];
+
+                if (!description && !imageFile) { alert('Please describe the emergency or upload an image.'); return; }
+
+                analyzeButton.disabled = true;
+                analyzeButton.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Analyzing with Gemini...';
+                aiResponse.style.display = 'block';
+
+                try {
+                    updateApiStatus('info', 'Gemini: Analyzing emergency (Multimodal if image is present)...');
+                    const analysis = await analyzeEmergencyWithGemini(description, imageFile);
+
+                    document.getElementById('emergencyLevel').textContent = analysis.level;
+                    document.getElementById('emergencyDetails').textContent = analysis.assessment;
+
+                    const emergencyAlert = document.getElementById('emergencyAlert');
+                    emergencyAlert.className = 'alert';
+                    if (analysis.level.toLowerCase() === 'critical') { emergencyAlert.classList.add('alert-danger'); }
+                    else if (analysis.level.toLowerCase() === 'high') { emergencyAlert.classList.add('alert-warning'); }
+                    else { emergencyAlert.classList.add('alert-info'); }
+
+                    const stepsList = document.getElementById('firstAidSteps');
+                    stepsList.innerHTML = '';
+                    analysis.steps.forEach(step => {
+                        const li = document.createElement('li');
+                        li.textContent = step;
+                        stepsList.appendChild(li);
+                    });
+
+                    updateApiStatus('success', 'Gemini: Analysis complete');
+                    aiResponse.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+                } catch (error) {
+                    alert(`Error analyzing emergency: ${error.message}`);
+                    document.getElementById('emergencyLevel').textContent = 'Error';
+                    document.getElementById('emergencyDetails').textContent = 'An API error occurred. See console for details.';
+                } finally {
+                    analyzeButton.disabled = false;
+                    analyzeButton.innerHTML = '<i class="fas fa-brain me-2"></i>Analyze with Gemini (Text/Image)';
+                }
+            });
+
+            // Quick Chat Implementation
+            function appendMessage(sender, text) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = sender === 'user' ? 'user-message' : 'ai-message';
+                messageDiv.textContent = text;
+                chatOutput.appendChild(messageDiv);
+                chatOutput.scrollTop = chatOutput.scrollHeight;
+
+                chatHistory.push({ sender, text });
+            }
+
+            async function handleChatSend() {
+                if (!GEMINI_API_KEY && selectedChatModel === 'gemini') { alert('Please configure your Gemini API key first'); return; }
+                if (selectedChatModel === 'openai' && !OPENAI_API_KEY) { alert('Please configure your OpenAI API key first'); return; }
+
+                const message = chatInput.value.trim();
+                if (!message) return;
+
+                appendMessage('user', message);
+
+                chatInput.value = '';
+                chatInput.disabled = true;
+                sendChatButton.disabled = true;
+                sendChatButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+                try {
+                    let aiResponseText = '';
+                    if (selectedChatModel === 'openai') {
+                        updateApiStatus('info', 'OpenAI: Generating response...');
+                        aiResponseText = await callOpenAIChat(chatHistory);
+                        updateApiStatus('success', 'OpenAI: Response received');
+                    } else {
+                        updateApiStatus('info', 'Gemini: Generating response...');
+                        aiResponseText = await startGeminiChat();
+                        updateApiStatus('success', 'Gemini: Response received');
+                    }
+
+                    appendMessage('ai', aiResponseText);
+
+                } catch (error) {
+                    chatHistory.pop();
+                    appendMessage('ai', `Error: ${error.message}. Please check your API key/network.`);
+                } finally {
+                    chatInput.disabled = false;
+                    sendChatButton.disabled = false;
+                    sendChatButton.innerHTML = '<i class="fas fa-paper-plane"></i>';
+                    chatInput.focus();
+                }
+            }
+
+            sendChatButton.addEventListener('click', handleChatSend);
+            chatInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') handleChatSend();
+            });
+
+            // Chat engine selector
+            const chatEngineSelect = document.getElementById('chatEngine');
+            if (chatEngineSelect) {
+                chatEngineSelect.addEventListener('change', function() {
+                    selectedChatModel = this.value;
+                    updateApiStatus(
+                        'info',
+                        selectedChatModel === 'openai'
+                            ? 'Using OpenAI GPT-4o-mini for chat'
+                            : 'Using Gemini for chat'
+                    );
+                });
+            }
+
+            // Voice recording (MOCK)
+            document.getElementById('recordButton').addEventListener('click', async function() {
+                if (!GEMINI_API_KEY) { alert('Please configure your Gemini API key first'); return; }
+                alert('Audio transcription is mocked. Simulating transcription...');
+                this.disabled = true;
+                this.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Transcribing...';
+                try {
+                    const transcription = await transcribeAudio(null);
+                    document.getElementById('emergencyDescription').value = transcription;
+                } catch (e) {
+                    alert('Mock transcription failed.');
+                } finally {
+                    this.disabled = false;
+                    this.innerHTML = '<i class="fas fa-microphone"></i> <span id="recordText">Record (Mocked)</span>';
+                }
+            });
+
+            // Translation functionality (Gemini Structured Call)
+            document.getElementById('activateTranslation').addEventListener('click', async function() {
+                if (!GEMINI_API_KEY) { alert('Please configure your Gemini API key first'); return; }
+
+                const text = document.getElementById('textToTranslate').value.trim();
+                const language = document.getElementById('languageSelect').value;
+                const translationDemo = document.getElementById('translationDemo');
+                const translatedText = document.getElementById('translatedText');
+
+                if (!text) { alert('Please enter text to translate'); return; }
+
+                this.disabled = true;
+                this.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Translating...';
+                translationDemo.style.display = 'block';
+                translatedText.textContent = '...';
+
+                try {
+                    const translation = await translateWithGemini(text, language);
+                    translatedText.textContent = translation;
+                } catch (error) {
+                    translatedText.textContent = `Translation failed: ${error.message}`;
+                } finally {
+                    this.disabled = false;
+                    this.innerHTML = 'Translate with Gemini';
+                }
+            });
+
+            // Scene Visualization (MOCK)
+            const visualizeScene = document.getElementById('visualizeScene');
+            const generatedImage = document.getElementById('generatedImage');
+
+            const generateSceneHandler = async function() {
+                if (!GEMINI_API_KEY) { alert('Please configure your Gemini API key first'); return; }
+
+                let description = document.getElementById('emergencyDescription').value.trim();
+                if (this.id === 'generateScene') {
+                     description = document.getElementById('sceneDescription').value.trim();
+                }
+
+                if (!description) { alert('Please describe the emergency scene for visualization'); return; }
+
+                this.disabled = true;
+                this.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Simulating...';
+                document.getElementById('dalleLoading').style.display = 'block';
+                generatedImage.style.display = 'none';
+
+                try {
+                    const imageUrl = await generateEmergencyImage(description);
+                    document.getElementById('dalleImage').src = imageUrl;
+                    document.getElementById('dalleImage').style.display = 'block';
+
+                    if (this.id === 'visualizeScene') {
+                        generatedImage.src = imageUrl;
+                        generatedImage.style.display = 'block';
+                    }
+                } catch (error) {
+                    alert(`Error generating image: ${error.message}`);
+                } finally {
+                    document.getElementById('dalleLoading').style.display = 'none';
+                    this.disabled = false;
+                    this.innerHTML = '<i class="fas fa-magic me-2"></i>Generate Scene (Mocked)';
+                    if (this.id === 'visualizeScene') {
+                        this.innerHTML = '<i class="fas fa-image me-1"></i>Visualize Scene (Mocked)';
+                    }
+                }
+            };
+
+            document.getElementById('generateScene').addEventListener('click', generateSceneHandler);
+            document.getElementById('visualizeScene').addEventListener('click', generateSceneHandler);
+
+            // Remaining Mock/UI Features (PRESERVED)
+            document.getElementById('shareInstructions').addEventListener('click', () => alert('Emergency instructions shared with nearby responders!'));
+            document.getElementById('findAED').addEventListener('click', () => alert('Searching for nearest AED... Nearest AED located 200m away at Main Entrance.'));
+            document.getElementById('highContrastSwitch').addEventListener('change', function() { document.body.classList.toggle('high-contrast', this.checked); });
+            document.getElementById('activateVoiceGuidance').addEventListener('click', function() {
+                const text = document.getElementById('textToSpeak').value.trim();
+                if (window.speechSynthesis) {
+                    if (window.speechSynthesis.speaking) window.speechSynthesis.cancel();
+                    window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+                } else { alert('Text-to-speech not supported in this browser.'); }
+            });
+            document.getElementById('playSampleMessage').addEventListener('click', function() {
+                const sampleText = "Emergency! Help needed immediately. Person has fallen and is unconscious. Please send medical assistance right away.";
+                if (window.speechSynthesis) {
+                    if (window.speechSynthesis.speaking) window.speechSynthesis.cancel();
+                    window.speechSynthesis.speak(new SpeechSynthesisUtterance(sampleText));
+                }
+            });
+            document.getElementById('translateButton').addEventListener('click', () => alert('Use the Accessibility tab for full translation features.'));
+
+            // Mesh Network Simulation
+            const progressBars = ['progress1', 'progress2', 'progress3'];
+            document.getElementById('simulateRouting').addEventListener('click', function() {
+                let progress = 0;
+                this.disabled = true;
+                document.getElementById('messageDelivered').style.display = 'none';
+                progressBars.forEach(id => document.getElementById(id).style.width = '0%');
+                const interval = setInterval(() => {
+                    progress += 5;
+                    if (progress <= 33) { document.getElementById('progress1').style.width = `${progress * 3}%`; }
+                    else if (progress <= 66) { document.getElementById('progress2').style.width = `${(progress - 33) * 3}%`; }
+                    else if (progress <= 100) { document.getElementById('progress3').style.width = `${(progress - 66) * 3}%`; }
+                    if (progress >= 100) { clearInterval(interval); document.getElementById('messageDelivered').style.display = 'block'; this.disabled = false; }
+                }, 100);
+            });
+            document.getElementById('resetRouting').addEventListener('click', function() {
+                progressBars.forEach(id => document.getElementById(id).style.width = '0%');
+                document.getElementById('messageDelivered').style.display = 'none';
+                document.getElementById('simulateRouting').disabled = false;
+            });
+
+            console.log('💡 Tip: Type "test" as your Gemini API key to use demo mode with fallback responses');
+        });
+    </script>
+</body>
+</html>

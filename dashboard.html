@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EchoQnet - Emergency Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        :root {
+            --primary: #e63946;
+            --secondary: #457b9d;
+            --accent: #a8dadc;
+            --light: #f1faee;
+            --dark: #1d3557;
+            --success: #2a9d8f;
+            --warning: #e9c46a;
+            --info: #48cae4;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+            margin: 0;
+            padding: 0;
+        }
+        
+        /* Navigation Bar Styles */
+        .navbar {
+            background: linear-gradient(135deg, var(--dark) 0%, #2c5282 100%);
+            padding: 0.8rem 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .navbar-brand {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: white !important;
+        }
+        
+        .navbar-nav .nav-link {
+            color: rgba(255,255,255,0.9) !important;
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            margin: 0 0.2rem;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+        }
+        
+        .navbar-nav .nav-link:hover,
+        .navbar-nav .nav-link.active {
+            color: white !important;
+            background-color: rgba(255,255,255,0.1);
+            transform: translateY(-1px);
+        }
+        
+        .navbar-nav .nav-link i {
+            margin-right: 0.5rem;
+            width: 20px;
+            text-align: center;
+        }
+        
+        .navbar-toggler {
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 0.25rem 0.5rem;
+        }
+        
+        .navbar-toggler-icon {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.8%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+        }
+        
+        .dashboard-header {
+            background: linear-gradient(135deg, var(--dark) 0%, #2c5282 100%);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+            margin-top: 0;
+        }
+        
+        .stat-card-lg {
+            border-radius: 10px;
+            padding: 1.5rem 1rem;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+            color: white;
+            margin-bottom: 1.5rem;
+        }
+        
+        .stat-card-lg:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            opacity: 0.9;
+        }
+        
+        .stat-content .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+        
+        .stat-content .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        
+        .card {
+            border: none;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+            margin-bottom: 1.5rem;
+            height: 100%;
+        }
+        
+        .card:hover {
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+        }
+        
+        .card-header {
+            background-color: var(--dark);
+            color: white;
+            border-bottom: 2px solid rgba(0, 0, 0, 0.05);
+            padding: 1rem 1.25rem;
+        }
+        
+        .card-title {
+            margin: 0;
+            font-size: 1.1rem;
+        }
+        
+        #liveHeatmap {
+            border-radius: 0 0 8px 8px;
+            height: 400px;
+            width: 100%;
+        }
+        
+        .heatmap-controls {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 1000;
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        
+        .heatmap-legend {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+            z-index: 1000;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            margin-right: 8px;
+        }
+        
+        .emergency-marker {
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+        
+        .emergencies-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .emergency-item {
+            border-left: 4px solid transparent;
+            transition: all 0.3s ease;
+            padding: 1rem;
+        }
+        
+        .emergency-item:hover {
+            background-color: #f8f9fa;
+            border-left-color: var(--primary);
+        }
+        
+        .emergency-badge {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        
+        .emergency-badge.critical {
+            background-color: #e63946;
+        }
+        
+        .emergency-badge.urgent {
+            background-color: #f4a261;
+        }
+        
+        .emergency-badge.moderate {
+            background-color: #2a9d8f;
+        }
+        
+        .metric-item {
+            transition: all 0.3s ease;
+            padding: 0.75rem;
+            border-radius: 5px;
+            margin-bottom: 0.5rem;
+            background-color: #f8f9fa;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .metric-item:hover {
+            transform: translateX(5px);
+            background: linear-gradient(90deg, #f8f9fa, #e9ecef);
+        }
+        
+        .activity-item {
+            transition: all 0.3s ease;
+            padding: 0.75rem;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            align-items: center;
+        }
+        
+        .activity-item:hover {
+            background-color: #f8f9fa;
+            transform: translateX(5px);
+        }
+        
+        .activity-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #f8f9fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+        }
+        
+        .volunteer-stat {
+            padding: 0.5rem;
+            text-align: center;
+        }
+        
+        .volunteer-stat .stat-number {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 0.25rem;
+        }
+        
+        .volunteer-stat .stat-label {
+            font-size: 0.8rem;
+            color: #6c757d;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 250px;
+            width: 100%;
+        }
+        
+        .btn-refresh {
+            border: none;
+            background: transparent;
+            color: white;
+            font-size: 1rem;
+            transition: transform 0.3s ease;
+        }
+        
+        .btn-refresh:hover {
+            transform: rotate(180deg);
+        }
+        
+        .last-updated {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        .map-layer-control {
+            background: white;
+            padding: 5px 10px;
+            border-radius: 3px;
+            margin: 2px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        
+        .map-layer-control.active {
+            background: var(--secondary);
+            color: white;
+        }
+        
+        @media (max-width: 768px) {
+            .stat-card-lg {
+                margin-bottom: 1rem;
+            }
+            
+            .stat-content .stat-number {
+                font-size: 1.5rem;
+            }
+            
+            .card-header {
+                padding: 0.75rem 1rem;
+            }
+            
+            .heatmap-controls {
+                top: 5px;
+                right: 5px;
+                padding: 5px;
+            }
+            
+            .heatmap-legend {
+                bottom: 10px;
+                right: 10px;
+                padding: 5px;
+            }
+            
+            .navbar-nav .nav-link {
+                padding: 0.5rem 0.75rem;
+                margin: 0.1rem 0;
+            }
+        }
+
+        /* Leaflet Overrides */
+        .leaflet-container {
+            background: #1e3c72;
+        }
+        
+        .leaflet-popup-content {
+            margin: 12px 15px;
+        }
+        
+        .emergency-popup {
+            min-width: 200px;
+        }
+        
+        .emergency-popup h6 {
+            color: var(--dark);
+            margin-bottom: 0.5rem;
+        }
+        
+        .emergency-popup p {
+            margin-bottom: 0.3rem;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="index.html">
+                <i class="fas fa-laptop-medical me-2"></i>
+                <strong>EchoQnet</strong>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="home.html">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="features.html">Features</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="demo.html">Demo</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="dashboard.html">Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="authority-view.html">Authority View</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="volunteer-system.html">Volunteer System</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="technology.html">Technology</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+    <!-- Dashboard Header -->
+    <section class="dashboard-header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="h2 mb-2"><i class="fas fa-tachometer-alt me-2"></i>Emergency Response Dashboard</h1>
+                    <p class="mb-0">Real-time monitoring of emergency situations and response teams</p>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <div class="last-updated">
+                        <i class="fas fa-sync-alt me-1"></i> Last updated: <span id="lastUpdated">Just now</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Dashboard Content -->
+    <section class="container mb-5">
+        <!-- Quick Stats -->
+        <div class="row mb-4">
+            <div class="col-6 col-md-3">
+                <div class="stat-card-lg bg-danger">
+                    <div class="stat-icon">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-number" id="activeEmergencies">12</div>
+                        <div class="stat-label">Active Emergencies</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-card-lg bg-success">
+                    <div class="stat-icon">
+                        <i class="fas fa-user-md"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-number" id="availableResponders">47</div>
+                        <div class="stat-label">Responders Available</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-card-lg bg-warning text-dark">
+                    <div class="stat-icon">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-number" id="avgResponseTime">8.2</div>
+                        <div class="stat-label">Avg Response (min)</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-card-lg bg-info">
+                    <div class="stat-icon">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-number" id="successRate">94%</div>
+                        <div class="stat-label">Success Rate</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Dashboard Content -->
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0"><i class="fas fa-map-marked-alt me-2"></i>Live Emergency Heatmap</h5>
+                        <button class="btn-refresh" id="refreshMap">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                    <div class="card-body p-0 position-relative">
+                        <div id="liveHeatmap"></div>
+                        <div class="heatmap-controls">
+                            <div class="btn-group">
+                                <button class="btn btn-sm btn-outline-primary active" data-layer="heatmap">Heatmap</button>
+                                <button class="btn btn-sm btn-outline-primary" data-layer="markers">Markers</button>
+                                <button class="btn btn-sm btn-outline-primary" data-layer="both">Both</button>
+                            </div>
+                        </div>
+                        <div class="heatmap-legend">
+                            <h6>Emergency Intensity</h6>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #ff0000;"></div>
+                                <span>Critical</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #ffff00;"></div>
+                                <span>High</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #00ff00;"></div>
+                                <span>Medium</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0"><i class="fas fa-chart-pie me-2"></i>Response Metrics</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="metricsChart"></canvas>
+                        </div>
+                        <div class="mt-3">
+                            <div class="metric-item">
+                                <span class="metric-label">Medical Emergencies</span>
+                                <strong class="metric-value text-danger">40%</strong>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-label">Accident Responses</span>
+                                <strong class="metric-value text-warning">25%</strong>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-label">Natural Disasters</span>
+                                <strong class="metric-value text-info">15%</strong>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-label">Other Incidents</span>
+                                <strong class="metric-value text-secondary">20%</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Bottom Row -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0"><i class="fas fa-list me-2"></i>Recent Emergencies</h5>
+                        <button class="btn-refresh" id="refreshEmergencies">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="emergencies-list">
+                            <div class="list-group list-group-flush" id="emergenciesList">
+                                <!-- Emergency items will be dynamically loaded here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0"><i class="fas fa-users me-2"></i>Volunteer Network</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="volunteerChart"></canvas>
+                        </div>
+                        <div class="volunteer-stats mt-3">
+                            <div class="row text-center">
+                                <div class="col-4">
+                                    <div class="volunteer-stat">
+                                        <div class="stat-number text-primary" id="medicalVolunteers">28</div>
+                                        <div class="stat-label small">Medical Pros</div>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="volunteer-stat">
+                                        <div class="stat-number text-success" id="firstAidVolunteers">43</div>
+                                        <div class="stat-label small">First Aid Certified</div>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="volunteer-stat">
+                                        <div class="stat-number text-info" id="communityVolunteers">76</div>
+                                        <div class="stat-label small">Community Volunteers</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="volunteer-activity mt-3">
+                            <h6 class="mb-2">Recent Volunteer Activity</h6>
+                            <div class="activity-list" id="volunteerActivity">
+                                <!-- Activity items will be dynamically loaded here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+    
+    <script>
+        // Dashboard functionality
+        class EmergencyDashboard {
+            constructor() {
+                this.map = null;
+                this.heatmapLayer = null;
+                this.markerLayer = null;
+                this.currentLayer = 'heatmap';
+                this.emergencies = [];
+                this.initializeDashboard();
+            }
+
+            initializeDashboard() {
+                this.initializeMap();
+                this.initializeCharts();
+                this.loadSampleData();
+                this.setupEventListeners();
+                this.startLiveUpdates();
+            }
+
+            initializeMap() {
+                // Initialize Leaflet map centered on India
+                this.map = L.map('liveHeatmap').setView([20.5937, 78.9629], 5);
+
+                // Add tile layer
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap contributors',
+                    maxZoom: 18
+                }).addTo(this.map);
+
+                // Initialize heatmap layer
+                this.heatmapLayer = L.heatLayer([], {
+                    radius: 25,
+                    blur: 15,
+                    maxZoom: 17,
+                    gradient: {
+                        0.4: 'blue',
+                        0.6: 'cyan',
+                        0.7: 'lime',
+                        0.8: 'yellow',
+                        1.0: 'red'
+                    }
+                });
+
+                // Initialize marker layer group
+                this.markerLayer = L.layerGroup().addTo(this.map);
+            }
+
+            initializeCharts() {
+                // Response Metrics Chart
+                const metricsCtx = document.getElementById('metricsChart').getContext('2d');
+                this.metricsChart = new Chart(metricsCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Medical', 'Accidents', 'Natural', 'Fire', 'Other'],
+                        datasets: [{
+                            data: [40, 25, 15, 10, 10],
+                            backgroundColor: [
+                                '#e63946',
+                                '#f4a261',
+                                '#2a9d8f',
+                                '#e76f51',
+                                '#6d6875'
+                            ],
+                            borderWidth: 2,
+                            borderColor: '#fff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 20,
+                                    usePointStyle: true,
+                                    font: {
+                                        size: 11
+                                    }
+                                }
+                            }
+                        },
+                        cutout: '60%'
+                    }
+                });
+
+                // Volunteer Network Chart
+                const volunteerCtx = document.getElementById('volunteerChart').getContext('2d');
+                this.volunteerChart = new Chart(volunteerCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Medical Professionals', 'First Aid Certified', 'Community Volunteers'],
+                        datasets: [{
+                            data: [28, 43, 76],
+                            backgroundColor: [
+                                '#457b9d',
+                                '#a8dadc',
+                                '#1d3557'
+                            ],
+                            borderWidth: 2,
+                            borderColor: '#fff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 15,
+                                    usePointStyle: true,
+                                    font: {
+                                        size: 11
+                                    }
+                                }
+                            }
+                        },
+                        cutout: '50%'
+                    }
+                });
+            }
+
+            loadSampleData() {
+                // Sample emergency data for major Indian cities with intensity values
+                this.emergencies = [
+                    {
+                        id: 1,
+                        type: 'medical',
+                        severity: 'critical',
+                        title: 'Cardiac Arrest',
+                        location: 'Mumbai, Maharashtra',
+                        coordinates: [19.0760, 72.8777],
+                        intensity: 0.9,
+                        timestamp: new Date(),
+                        responder: 'Dr. Sharma',
+                        eta: '2 min',
+                        status: 'responder_en_route'
+                    },
+                    {
+                        id: 2,
+                        type: 'accident',
+                        severity: 'urgent',
+                        title: 'Car Accident',
+                        location: 'Delhi NCR',
+                        coordinates: [28.6139, 77.2090],
+                        intensity: 0.7,
+                        timestamp: new Date(Date.now() - 5 * 60000),
+                        responder: 'EMS Unit 5',
+                        eta: '5 min',
+                        status: 'responder_assigned'
+                    },
+                    {
+                        id: 3,
+                        type: 'medical',
+                        severity: 'urgent',
+                        title: 'Allergic Reaction',
+                        location: 'Bangalore, Karnataka',
+                        coordinates: [12.9716, 77.5946],
+                        intensity: 0.6,
+                        timestamp: new Date(Date.now() - 10 * 60000),
+                        responder: 'Nurse Patel',
+                        eta: '3 min',
+                        status: 'responder_arrived'
+                    },
+                    {
+                        id: 4,
+                        type: 'fire',
+                        severity: 'critical',
+                        title: 'Building Fire',
+                        location: 'Chennai, Tamil Nadu',
+                        coordinates: [13.0827, 80.2707],
+                        intensity: 0.8,
+                        timestamp: new Date(Date.now() - 15 * 60000),
+                        responder: 'Fire Unit 3',
+                        eta: '8 min',
+                        status: 'responder_en_route'
+                    },
+                    {
+                        id: 5,
+                        type: 'natural',
+                        severity: 'moderate',
+                        title: 'Flood Alert',
+                        location: 'Kolkata, West Bengal',
+                        coordinates: [22.5726, 88.3639],
+                        intensity: 0.5,
+                        timestamp: new Date(Date.now() - 20 * 60000),
+                        responder: 'Rescue Team 2',
+                        eta: '12 min',
+                        status: 'monitoring'
+                    },
+                    {
+                        id: 6,
+                        type: 'medical',
+                        severity: 'critical',
+                        title: 'Industrial Accident',
+                        location: 'Hyderabad, Telangana',
+                        coordinates: [17.3850, 78.4867],
+                        intensity: 0.85,
+                        timestamp: new Date(Date.now() - 25 * 60000),
+                        responder: 'Emergency Team 1',
+                        eta: '6 min',
+                        status: 'responder_assigned'
+                    },
+                    {
+                        id: 7,
+                        type: 'accident',
+                        severity: 'urgent',
+                        title: 'Train Derailment',
+                        location: 'Ahmedabad, Gujarat',
+                        coordinates: [23.0225, 72.5714],
+                        intensity: 0.75,
+                        timestamp: new Date(Date.now() - 30 * 60000),
+                        responder: 'Rescue Team 3',
+                        eta: '15 min',
+                        status: 'responder_en_route'
+                    }
+                ];
+
+                // Sample volunteer activity
+                this.volunteerActivity = [
+                    { name: 'Rohan Singh', action: 'responded to emergency', time: '2 min ago', type: 'medical' },
+                    { name: 'Anjali Patel', action: 'completed training', time: '5 min ago', type: 'training' },
+                    { name: 'Vikram Kumar', action: 'assisted in accident', time: '8 min ago', type: 'accident' },
+                    { name: 'Priya Sharma', action: 'joined as volunteer', time: '15 min ago', type: 'join' }
+                ];
+
+                this.updateDashboard();
+            }
+
+            updateDashboard() {
+                this.updateHeatmap();
+                this.updateEmergencyList();
+                this.updateVolunteerActivity();
+                this.updateStats();
+                this.updateLastUpdated();
+            }
+
+            updateHeatmap() {
+                // Clear existing data
+                this.heatmapLayer.setLatLngs([]);
+                this.markerLayer.clearLayers();
+
+                // Prepare heatmap data
+                const heatPoints = this.emergencies.map(emergency => [
+                    emergency.coordinates[0],
+                    emergency.coordinates[1],
+                    emergency.intensity
+                ]);
+
+                // Update heatmap layer
+                this.heatmapLayer.setLatLngs(heatPoints);
+
+                // Add markers for each emergency
+                this.emergencies.forEach(emergency => {
+                    const marker = this.createEmergencyMarker(emergency);
+                    marker.addTo(this.markerLayer);
+                });
+
+                // Update layer visibility based on current selection
+                this.updateLayerVisibility();
+            }
+
+            createEmergencyMarker(emergency) {
+                let color, icon;
+                switch (emergency.type) {
+                    case 'medical':
+                        color = '#e63946';
+                        icon = 'fa-heart-pulse';
+                        break;
+                    case 'accident':
+                        color = '#f4a261';
+                        icon = 'fa-car-burst';
+                        break;
+                    case 'fire':
+                        color = '#e76f51';
+                        icon = 'fa-fire';
+                        break;
+                    case 'natural':
+                        color = '#2a9d8f';
+                        icon = 'fa-cloud-showers-water';
+                        break;
+                    default:
+                        color = '#6d6875';
+                        icon = 'fa-triangle-exclamation';
+                }
+
+                // Create custom marker icon
+                const iconHtml = `
+                    <div style="
+                        background-color: ${color};
+                        width: 30px;
+                        height: 30px;
+                        border-radius: 50%;
+                        border: 3px solid white;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-size: 12px;
+                        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+                    ">
+                        <i class="fas ${icon}"></i>
+                    </div>
+                `;
+
+                const customIcon = L.divIcon({
+                    html: iconHtml,
+                    className: 'emergency-marker',
+                    iconSize: [30, 30],
+                    iconAnchor: [15, 15]
+                });
+
+                // Create marker with popup
+                const marker = L.marker(emergency.coordinates, { icon: customIcon });
+                
+                const popupContent = `
+                    <div class="emergency-popup">
+                        <h6>${emergency.title}</h6>
+                        <p><strong>Location:</strong> ${emergency.location}</p>
+                        <p><strong>Severity:</strong> <span class="badge bg-${emergency.severity === 'critical' ? 'danger' : 'warning'}">${emergency.severity.toUpperCase()}</span></p>
+                        <p><strong>Status:</strong> <span class="badge bg-${this.getStatusColor(emergency.status)}">${this.formatStatus(emergency.status)}</span></p>
+                        <p><strong>Responder:</strong> ${emergency.responder}</p>
+                        <p><strong>ETA:</strong> ${emergency.eta}</p>
+                    </div>
+                `;
+
+                marker.bindPopup(popupContent);
+                return marker;
+            }
+
+            updateLayerVisibility() {
+                switch (this.currentLayer) {
+                    case 'heatmap':
+                        this.map.addLayer(this.heatmapLayer);
+                        this.map.removeLayer(this.markerLayer);
+                        break;
+                    case 'markers':
+                        this.map.removeLayer(this.heatmapLayer);
+                        this.map.addLayer(this.markerLayer);
+                        break;
+                    case 'both':
+                        this.map.addLayer(this.heatmapLayer);
+                        this.map.addLayer(this.markerLayer);
+                        break;
+                }
+            }
+
+            getStatusColor(status) {
+                const colors = {
+                    'responder_en_route': 'warning',
+                    'responder_assigned': 'info',
+                    'responder_arrived': 'success',
+                    'monitoring': 'secondary'
+                };
+                return colors[status] || 'secondary';
+            }
+
+            formatStatus(status) {
+                const statusMap = {
+                    'responder_en_route': 'En Route',
+                    'responder_assigned': 'Assigned',
+                    'responder_arrived': 'Arrived',
+                    'monitoring': 'Monitoring'
+                };
+                return statusMap[status] || status;
+            }
+
+            updateEmergencyList() {
+                const container = document.getElementById('emergenciesList');
+                container.innerHTML = '';
+
+                this.emergencies.forEach(emergency => {
+                    const item = document.createElement('div');
+                    item.className = 'list-group-item emergency-item';
+                    item.innerHTML = `
+                        <div class="d-flex w-100 justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <div class="d-flex align-items-center mb-1">
+                                    <span class="emergency-badge ${emergency.severity}"></span>
+                                    <h6 class="mb-0">${emergency.title}</h6>
+                                    <span class="badge bg-${this.getStatusColor(emergency.status)} ms-2">${this.formatStatus(emergency.status)}</span>
+                                </div>
+                                <p class="mb-1 text-muted small">
+                                    <i class="fas fa-map-marker-alt me-1"></i>${emergency.location}
+                                </p>
+                                <small class="text-muted">
+                                    <i class="fas fa-user-md me-1"></i>${emergency.responder} • 
+                                    <i class="fas fa-clock me-1"></i>${emergency.eta} away
+                                </small>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(item);
+                });
+            }
+
+            updateVolunteerActivity() {
+                const container = document.getElementById('volunteerActivity');
+                container.innerHTML = '';
+
+                this.volunteerActivity.forEach(activity => {
+                    const item = document.createElement('div');
+                    item.className = 'activity-item';
+                    item.innerHTML = `
+                        <div class="activity-icon">
+                            <i class="fas fa-${this.getActivityIcon(activity.type)} text-${this.getActivityColor(activity.type)}"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <div class="activity-text small">
+                                <strong>${activity.name}</strong> ${activity.action}
+                            </div>
+                            <small class="text-muted">${activity.time}</small>
+                        </div>
+                    `;
+                    container.appendChild(item);
+                });
+            }
+
+            getActivityIcon(type) {
+                const icons = {
+                    'medical': 'heart-pulse',
+                    'accident': 'car-burst',
+                    'training': 'graduation-cap',
+                    'join': 'user-plus'
+                };
+                return icons[type] || 'circle';
+            }
+
+            getActivityColor(type) {
+                const colors = {
+                    'medical': 'danger',
+                    'accident': 'warning',
+                    'training': 'info',
+                    'join': 'success'
+                };
+                return colors[type] || 'secondary';
+            }
+
+            updateStats() {
+                document.getElementById('activeEmergencies').textContent = this.emergencies.length;
+                document.getElementById('availableResponders').textContent = Math.floor(Math.random() * 20) + 40;
+                document.getElementById('avgResponseTime').textContent = '8.2';
+                document.getElementById('successRate').textContent = '94%';
+
+                document.getElementById('medicalVolunteers').textContent = '28';
+                document.getElementById('firstAidVolunteers').textContent = '43';
+                document.getElementById('communityVolunteers').textContent = '76';
+            }
+
+            updateLastUpdated() {
+                const now = new Date();
+                document.getElementById('lastUpdated').textContent = now.toLocaleTimeString();
+            }
+
+            setupEventListeners() {
+                // Refresh buttons
+                document.getElementById('refreshMap').addEventListener('click', () => {
+                    this.refreshData();
+                });
+
+                document.getElementById('refreshEmergencies').addEventListener('click', () => {
+                    this.refreshData();
+                });
+
+                // Layer controls
+                document.querySelectorAll('[data-layer]').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        document.querySelectorAll('[data-layer]').forEach(btn => {
+                            btn.classList.remove('active');
+                        });
+                        e.target.classList.add('active');
+                        this.currentLayer = e.target.getAttribute('data-layer');
+                        this.updateLayerVisibility();
+                    });
+                });
+            }
+
+            refreshData() {
+                const refreshBtns = document.querySelectorAll('.btn-refresh');
+                refreshBtns.forEach(btn => {
+                    const originalHtml = btn.innerHTML;
+                    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                    
+                    setTimeout(() => {
+                        btn.innerHTML = originalHtml;
+                        this.loadSampleData();
+                    }, 1000);
+                });
+            }
+
+            startLiveUpdates() {
+                setInterval(() => {
+                    this.simulateLiveUpdate();
+                }, 30000);
+            }
+
+            simulateLiveUpdate() {
+                if (Math.random() > 0.7 && this.emergencies.length > 0) {
+                    const randomEmergency = this.emergencies[Math.floor(Math.random() * this.emergencies.length)];
+                    if (randomEmergency) {
+                        randomEmergency.status = this.getNextStatus(randomEmergency.status);
+                        this.updateDashboard();
+                    }
+                }
+            }
+
+            getNextStatus(currentStatus) {
+                const statusFlow = {
+                    'responder_assigned': 'responder_en_route',
+                    'responder_en_route': 'responder_arrived',
+                    'responder_arrived': 'monitoring'
+                };
+                return statusFlow[currentStatus] || currentStatus;
+            }
+        }
+
+        // Initialize dashboard when page loads
+        let dashboard;
+        document.addEventListener('DOMContentLoaded', function() {
+            dashboard = new EmergencyDashboard();
+        });
+    </script>
+</body>
+</html>
